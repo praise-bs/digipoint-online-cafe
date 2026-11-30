@@ -1,47 +1,86 @@
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DigiPoint Online Café</title>
+<meta name="description" content="Your Digital Services, Just a Click Away.">
 
-<script>
-const SUPABASE_URL = "https://huhechqgyrcytncqcjeo.supabase.co";
+<style>
+:root {
+--navy:#101f3c;
+--blue:#183b69;
+--gold:#e5ad38;
+--light:#f5f7fb;
+--text:#253247;
+--muted:#69778b;
+}
 
-const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+* {
+box-sizing:border-box;
+margin:0;
+padding:0;
+}
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+body {
+font-family:Arial,sans-serif;
+color:var(--text);
+line-height:1.6;
+}
 
-const form = document.getElementById("requestForm");
+header {
+background:white;
+padding:18px 7%;
+display:flex;
+justify-content:space-between;
+align-items:center;
+box-shadow:0 2px 12px #00000010;
+position:sticky;
+top:0;
+z-index:10;
+}
 
-form.addEventListener("submit", async function(event) {
-  event.preventDefault();
+.logo {
+font-size:22px;
+font-weight:bold;
+color:var(--navy);
+}
 
-  const button = form.querySelector("button");
-  button.disabled = true;
-  button.textContent = "Submitting...";
+.logo span {
+color:var(--gold);
+}
 
-  const request = {
-    full_name: form.elements["name"].value.trim(),
-    phone: form.elements["phone"].value.trim(),
-    service: form.elements["service"].value,
-    details: form.elements["details"].value.trim()
-  };
+nav {
+display:flex;
+gap:22px;
+}
 
-  try {
-    const { error } = await db
-      .from("service_requests")
-      .insert([request]);
+nav a {
+text-decoration:none;
+color:var(--text);
+font-size:14px;
+font-weight:bold;
+}
 
-    if (error) throw error;
+.hero {
+background:linear-gradient(115deg,var(--navy),var(--blue));
+color:white;
+padding:85px 7%;
+display:grid;
+grid-template-columns:1.2fr .8fr;
+gap:35px;
+align-items:center;
+}
 
-    alert("Your request has been submitted successfully!");
-    form.reset();
+.hero h1 {
+font-size:clamp(35px,5vw,55px);
+line-height:1.15;
+margin:15px 0;
+}
 
-  } catch (error) {
-    console.error(error);
-    alert("Unable to submit your request. Please try again.");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Prepare My Request";
-  }
-});
-</script>
+.hero h1 span {
+color:var(--gold);
+}
+
+.hero p {
+color:#d8e
