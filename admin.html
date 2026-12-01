@@ -1,0 +1,233 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | DigiPoint Online Café</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f5f9;
+      color: #17243b;
+    }
+    header {
+      background: #101f3d;
+      color: white;
+      padding: 20px;
+    }
+    header h2 { margin: 0; }
+    main {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 15px;
+    }
+    .panel {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 3px 15px #0000000d;
+      margin-bottom: 20px;
+    }
+    input, button, select {
+      width: 100%;
+      padding: 13px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccd2dc;
+      font-size: 15px;
+    }
+    button {
+      background: #c69b42;
+      color: #101f3d;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .secondary {
+      background: #101f3d;
+      color: white;
+    }
+    .request {
+      border: 1px solid #e1e5eb;
+      padding: 16px;
+      border-radius: 8px;
+      margin: 12px 0;
+    }
+    .request p { line-height: 1.5; overflow-wrap: anywhere; }
+    .hidden { display: none; }
+    #message { color: #a33; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>DigiPoint Online Café</h2>
+  <p>Administration Dashboard</p>
+</header>
+
+<main>
+  <section id="loginPanel" class="panel">
+    <h2>Admin Login</h2>
+    <p>Sign in with your administrator account.</p>
+    <input id="email" type="email" placeholder="Admin email">
+    <input id="password" type="password" placeholder="Password">
+    <button id="loginBtn">Sign In</button>
+    <p id="message"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="panel">
+      <h2>Customer Requests</h2>
+      <p id="welcome"></p>
+      <button id="refreshBtn">Refresh Requests</button>
+      <button id="logoutBtn" class="secondary">Log Out</button>
+      <p id="dashboardMessage"></p>
+    </div>
+    <div id="requests"></div>
+  </section>
+</main>
+
+<script>
+  const SUPABASE_URL = "https://huhechqgyrcytncqcjeo.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_WSTZOpsE6wvdTmOrk3Ab4A_nfEc7RJc";
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  const loginPanel = document.getElementById("loginPanel");
+  const dashboard = document.getElementById("dashboard");
+  const message = document.getElementById("message");
+  const dashboardMessage = document.getElementById("dashboardMessage");
+  const requestsBox = document.getElementById("requests");
+
+  function safe(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  async function loadRequests() {
+    dashboardMessage.textContent = "Loading requests...";
+    requestsBox.innerHTML = "";
+
+    const { data, error } = await db
+      .from("service_requests")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      dashboardMessage.textContent = "Could not load requests: " + error.message;
+      return;
+    }
+
+    dashboardMessage.textContent = data.length + " request(s) found.";
+
+    if (data.length === 0) {
+      requestsBox.textContent = "No customer requests yet.";
+      return;
+    }
+
+    data.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "panel request";
+      card.innerHTML = `
+        <h3>${safe(item.full_name)}</h3>
+        <p><strong>Phone:</strong> ${safe(item.phone)}</p>
+        <p><strong>Service:</strong> ${safe(item.service)}</p>
+        <p><strong>Details:</strong> ${safe(item.details || "None provided")}</p>
+        <p><strong>Date:</strong> ${safe(item.created_at ? new Date(item.created_at).toLocaleString() : "Not available")}</p>
+        <p><strong>Status:</strong> ${safe(item.status || "Pending")}</p>
+        <label>Update status</label>
+        <select class="statusSelect">
+          <option value="Pending">Pending</option>
+          <option value="Processing">Processing</option>
+          <option value="Completed">Completed</option>
+        </select>
+        <button class="updateBtn">Save Status</button>
+      `;
+
+      const select = card.querySelector(".statusSelect");
+      select.value = ["Pending", "Processing", "Completed"].includes(item.status)
+        ? item.status : "Pending";
+
+      card.querySelector(".updateBtn").addEventListener("click", async () => {
+        const { error } = await db
+          .from("service_requests")
+          .update({ status: select.value })
+          .eq("id", item.id);
+
+        if (error) {
+          alert("Update failed: " + error.message);
+        } else {
+          alert("Request status updated.");
+          loadRequests();
+        }
+      });
+
+      requestsBox.appendChild(card);
+    });
+  }
+
+  async function showDashboard(user) {
+    loginPanel.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+    document.getElementById("welcome").textContent =
+      "Signed in as " + user.email;
+    await loadRequests();
+  }
+
+  document.getElementById("loginBtn").addEventListener("click", async () => {
+    message.textContent = "Signing in...";
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
+
+    if (data.user.email !== "praiseagene231@gmail.com") {
+      await db.auth.signOut();
+      message.textContent = "This account is not authorised.";
+      return;
+    }
+
+    await showDashboard(data.user);
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", loadRequests);
+
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    await db.auth.signOut();
+    dashboard.classList.add("hidden");
+    loginPanel.classList.remove("hidden");
+    document.getElementById("password").value = "";
+    message.textContent = "You have signed out.";
+  });
+
+  db.auth.getSession().then(async ({ data }) => {
+    const user = data.session?.user;
+    if (user?.email === "praiseagene231@gmail.com") {
+      await showDashboard(user);
+    }
+  });
+</script>
+
+</body>
+</html>
