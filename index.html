@@ -326,7 +326,7 @@ form.addEventListener("submit", async function(event) {
     details: form.elements["details"].value.trim()
   };
 
-try {
+  try {
     request.tracking_code = crypto.randomUUID()
       .replace(/-/g, "")
       .slice(0, 10)
@@ -346,14 +346,14 @@ try {
 
     form.reset();
 
-} catch (error) {
-    alert("Unable to submit request: " + error.message);
-}
+    message.style.color = "green";
+    message.textContent = "Your request was submitted successfully.";
 
   } catch (error) {
     console.error(error);
     message.style.color = "red";
-    message.textContent = "Unable to submit your request. Please try again.";
+    message.textContent = "Unable to submit your request: " + error.message;
+
   } finally {
     button.disabled = false;
     button.textContent = "Submit My Request";
