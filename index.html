@@ -326,22 +326,29 @@ form.addEventListener("submit", async function(event) {
     details: form.elements["details"].value.trim()
   };
 
- try {
-    const { data, error } = await db
+try {
+    request.tracking_code = crypto.randomUUID()
+      .replace(/-/g, "")
+      .slice(0, 10)
+      .toUpperCase();
+
+    const { error } = await db
       .from("service_requests")
-      .insert([request])
-      .select("tracking_code")
-      .single();
+      .insert([request]);
 
     if (error) throw error;
 
     alert(
       "Your request was submitted successfully!\n\n" +
-      "Your tracking number is: " + data.tracking_code +
+      "Your tracking number is: " + request.tracking_code +
       "\n\nSave this number to track your request."
     );
 
     form.reset();
+
+} catch (error) {
+    alert("Unable to submit request: " + error.message);
+}
 
   } catch (error) {
     console.error(error);
