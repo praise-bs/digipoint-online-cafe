@@ -326,15 +326,20 @@ form.addEventListener("submit", async function(event) {
     details: form.elements["details"].value.trim()
   };
 
-  try {
-    const { error } = await db
+ try {
+    const { data, error } = await db
       .from("service_requests")
-      .insert([request]);
+      .insert([request])
+      .select("tracking_code")
+      .single();
 
     if (error) throw error;
 
-    message.style.color = "green";
-    message.textContent = "Your request was submitted successfully!";
+    alert(
+      "Your request was submitted successfully!\n\n" +
+      "Your tracking number is: " + data.tracking_code +
+      "\n\nSave this number to track your request."
+    );
 
     form.reset();
 
@@ -348,6 +353,65 @@ form.addEventListener("submit", async function(event) {
   }
 });
 </script>
+<section style="max-width:600px;margin:35px auto;padding:25px;background:#f3f5f9;border-radius:12px;">
+  <h2>Track Your Request</h2>
+  <p>Enter your tracking number to check the progress of your service request.</p>
 
+  <input
+    type="text"
+    id="trackingInput"
+    placeholder="Enter tracking number"
+    style="width:100%;padding:14px;margin:10px 0;border:1px solid #ccc;border-radius:6px;"
+  >
+
+  <button
+    onclick="trackRequest()"
+    style="width:100%;padding:14px;background:#c69b42;border:0;border-radius:6px;font-weight:bold;"
+  >
+    Track Request
+  </button>
+
+  <div id="trackingResult" style="margin-top:20px;"></div>
+</section>
+
+<script>
+async function trackRequest() {
+  const code = document.getElementById("trackingInput").value.trim();
+  const result = document.getElementById("trackingResult");
+
+  if (!code) {
+    result.textContent = "Please enter your tracking number.";
+    return;
+  }
+
+  result.textContent = "Checking request...";
+
+  const { data, error } = await db.rpc("track_service_request", {
+    p_tracking_code: code
+  });
+
+  if (error) {
+    result.textContent = "Unable to check your request. Please try again.";
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    result.textContent = "No request found. Check your tracking number.";
+    return;
+  }
+
+  const request = data[0];
+
+  result.innerHTML = `
+    <div style="background:white;padding:18px;border-radius:8px;">
+      <h3>Request Found</h3>
+      <p><strong>Tracking Number:</strong> ${request.tracking_code}</p>
+      <p><strong>Service:</strong> ${request.service}</p>
+      <p><strong>Status:</strong> ${request.status}</p>
+      <p><strong>Date Submitted:</strong> ${new Date(request.created_at).toLocaleString()}</p>
+    </div>
+  `;
+}
+</script>
 </body>
 </html>
